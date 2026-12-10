@@ -12,7 +12,7 @@ import db
 
 app = Flask(__name__)
 app.secret_key = "minor-project"          # needed for flash messages
-UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+UPLOAD_FOLDER = os.path.join(db.DATA_DIR, "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 db.create_table()
 

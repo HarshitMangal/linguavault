@@ -7,7 +7,12 @@ import os
 import sqlite3
 from datetime import date
 
-DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "linguavault.db")
+# On Vercel only the /tmp folder is writable, so we keep data there
+if os.environ.get("VERCEL"):
+    DATA_DIR = "/tmp"
+else:
+    DATA_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_FILE = os.path.join(DATA_DIR, "linguavault.db")
 
 CATEGORIES = ["Text corpus", "Parallel corpus", "Word list",
               "Annotated (POS / NER)", "Sentiment", "Other"]

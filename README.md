@@ -27,7 +27,7 @@ automatically calculates basic linguistic statistics.
 | Backend   | Python, Flask         |
 | Database  | SQLite                |
 | Frontend  | HTML, CSS, Jinja templates |
-| Hosting   | Render (gunicorn)     |
+| Hosting   | Vercel / Render       |
 
 ## Project structure
 
@@ -78,7 +78,17 @@ for record in data["records"]:
     print(record["text"])
 ```
 
-## Deploy on Render (free)
+## Deploy on Vercel (free)
+
+1. Push this folder to GitHub.
+2. On https://vercel.com click **Add New > Project**, import the repository and click **Deploy**.
+   `vercel.json` tells Vercel to run `app.py` with Python.
+
+On Vercel the database and uploads are stored in `/tmp`, which is temporary: uploaded
+datasets can disappear after some time, and the 5 example datasets are always loaded again.
+That is fine for a demo.
+
+## Deploy on Render (free, alternative)
 
 1. Push this folder to a GitHub repository.
 2. On https://render.com choose **New > Blueprint** and select the repository
