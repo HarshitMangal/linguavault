@@ -1,6 +1,5 @@
-__pycache__/
-*.pyc
-linguavault.db
-uploads/
-.venv/
-venv/
+node_modules/
+dist/
+server/data/
+.env
+*.log

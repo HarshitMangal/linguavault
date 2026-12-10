@@ -1,0 +1,20 @@
+{
+  "name": "shabdkosh",
+  "private": true,
+  "description": "Dataset library for linguistic research with a crawler that discovers datasets across the web",
+  "workspaces": ["server", "client"],
+  "scripts": {
+    "redis": "docker compose up -d redis",
+    "dev": "concurrently -n api,worker,web -c cyan,magenta,yellow \"npm:dev:api\" \"npm:dev:worker\" \"npm:dev:web\"",
+    "dev:api": "npm run dev --workspace server",
+    "dev:worker": "npm run worker:dev --workspace server",
+    "dev:web": "npm run dev --workspace client",
+    "build": "npm run build --workspace client",
+    "snapshot": "node server/scripts/export-snapshot.js",
+    "build:static": "npm run build:static --workspace client",
+    "start": "concurrently -n api,worker \"npm start --workspace server\" \"npm run worker --workspace server\""
+  },
+  "devDependencies": {
+    "concurrently": "9.1.2"
+  }
+}

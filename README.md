@@ -1,100 +1,73 @@
-# LinguaVault: Dataset Library for Linguistic Research
+# Shabdkosh (शब्दकोश)
 
-A web application where researchers can upload, search, preview and download
-language datasets in any language. When a dataset is uploaded, the app
-automatically calculates basic linguistic statistics.
+*Shabd* means word, *kosh* means treasury. Shabdkosh is a dataset library for linguistic
+development research. A scheduled crawler searches the internet for language datasets
+(corpora, treebanks, word lists, speech corpora), saves them in a library, and a background
+worker downloads a sample of each one and measures it: tokens, vocabulary, type-token ratio,
+word lengths, writing systems, frequent words and word pairs.
 
-## Features
+Minor project by Harshit Mangal.
 
-- **Upload** datasets as `.txt`, `.csv` or `.json`, with name, language, category, source and tags
-- **Browse and search** by keyword, language and category
-- **Automatic statistics** for every dataset:
-  - total words (tokens) and unique words (types)
-  - type-token ratio (vocabulary richness)
-  - hapax legomena (words that appear only once)
-  - average words per record and average word length
-  - 20 most frequent words
-  - scripts used (Latin, Devanagari, Tamil, ...)
-- **Keyword in context (concordance)**: search a word and see the words around it
-- **Download** datasets, with a download counter
-- **JSON API** so researchers can load datasets from Python scripts
-- Works with **any language**, because tokenizing uses Unicode categories
-
-## Tech stack
-
-| Part      | Technology            |
-|-----------|-----------------------|
-| Backend   | Python, Flask         |
-| Database  | SQLite                |
-| Frontend  | HTML, CSS, Jinja templates |
-| Hosting   | Vercel / Render       |
-
-## Project structure
+## How it works
 
 ```
-linguavault/
-├── app.py            # Flask routes (pages + API)
-├── db.py             # SQLite database functions
-├── analysis.py       # File reading, tokenizer, statistics, concordance
-├── seed.py           # Adds example datasets on first run
-├── sample_data/      # Example datasets (English, Hindi, Tamil, Hinglish)
-├── templates/        # HTML pages
-├── static/style.css  # Styling
-├── requirements.txt
-└── render.yaml       # Deployment config for Render
+Scheduler (BullMQ job schedulers, like Celery beat)
+   │  every few hours
+   ▼
+Redis queue "discover" ──► Worker: crawls one source, saves datasets to SQLite
+                                        │
+                                        ▼
+Redis queue "analyze"  ──► Worker: downloads a sample, computes statistics
+                                        │
+Express API + Server-Sent Events ◄──────┘
+   │
+   ▼
+React website (updates live while the crawler works)
 ```
 
-## Run on your computer
+Sources the crawler searches:
+
+| Source | How |
+|---|---|
+| Hugging Face | Hub search API, sample rows from the datasets-server API |
+| Zenodo | Records search API |
+| GitHub | Repository search API |
+| Open web | A polite crawler: follows links from seed pages, respects robots.txt and crawl delays, records data files and schema.org Dataset pages |
+
+## Project layout
 
 ```
-pip install -r requirements.txt
-python app.py
+server/            Node.js (Express, BullMQ, better-sqlite3)
+  src/index.js       API routes and live events
+  src/worker.js      the two queue workers and the schedules
+  src/crawlers/      one file per source
+  src/analysis.js    text statistics (Unicode aware, so Hindi matras stay inside words)
+  src/db.js          SQLite tables and queries
+  scripts/export-snapshot.js   saves the library as JSON for the static demo
+client/            React + Vite + Tailwind + Framer Motion
+  src/pages/         Home, Library, Dataset, Crawler, Upload
+sample_data/       small example files to try the upload page
 ```
 
-Open http://127.0.0.1:5000. On the first run the 5 example datasets are added automatically.
+## Run it locally
 
-## How the analysis works
+Needs Node.js 20 or newer and Docker (for Redis).
 
-1. **Reading:** a `.txt` file gives one record per line; a `.csv` or `.json` file gives one record per row.
-   The app picks the text column automatically (`text`, `sentence`, `word`, ... or the first column).
-2. **Tokenizing:** text is split into words by keeping letters, numbers and *combining marks*.
-   Combining marks are the Hindi/Tamil vowel signs (matras), so `किताब` stays one word.
-3. **Counting:** Python's `Counter` counts each word to get frequencies, types and hapax.
-4. **Scripts:** `unicodedata.name()` tells which writing system each letter belongs to.
-
-## API
-
-| URL | Returns |
-|-----|---------|
-| `GET /api/datasets` | all datasets with metadata and statistics (`?q=` and `?language=` filters) |
-| `GET /api/datasets/<id>` | one dataset with all its records |
-
-Example in Python:
-
-```python
-import requests
-data = requests.get("http://127.0.0.1:5000/api/datasets/2").json()
-for record in data["records"]:
-    print(record["text"])
+```bash
+npm install
+npm run redis      # starts Redis in Docker
+npm run dev        # API on :4000, worker, and the website on :5173
 ```
 
-## Deploy on Vercel (free)
+Open http://localhost:5173. The worker starts crawling straight away and the pages update live.
 
-1. Push this folder to GitHub.
-2. On https://vercel.com click **Add New > Project**, import the repository and click **Deploy**.
-   `vercel.json` tells Vercel to run `app.py` with Python.
+## Static demo (frontend only)
 
-On Vercel the database and uploads are stored in `/tmp`, which is temporary: uploaded
-datasets can disappear after some time, and the 5 example datasets are always loaded again.
-That is fine for a demo.
+The online demo has no server. It shows a snapshot of the library, and the crawler is marked offline.
 
-## Deploy on Render (free, alternative)
+```bash
+npm run snapshot       # with the API running: writes client/public/data/*.json
+npm run build:static   # builds client/dist using the snapshot
+```
 
-1. Push this folder to a GitHub repository.
-2. On https://render.com choose **New > Blueprint** and select the repository
-   (it reads `render.yaml`). Or choose **New > Web Service** with
-   build command `pip install -r requirements.txt` and start command `gunicorn app:app`.
-3. Render gives you a public URL.
-
-Note: on Render's free plan the disk is reset on every restart, so uploaded datasets
-disappear and the 5 example datasets come back. That is fine for a demo.
+`client/dist` can be hosted on any static host. Send every path to `index.html` so links like `/library` work.

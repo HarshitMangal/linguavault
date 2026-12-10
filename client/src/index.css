@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* Palette: warm white, saffron sun, neel (indigo) ink, haldi gold, peacock green, kumkum red */
+@theme {
+  --color-canvas: #fffaf3;
+  --color-surface: #ffffff;
+  --color-raised: #f8f1e7;
+  --color-line: #efe5d8;
+  --color-line-strong: #e0d2bf;
+  --color-ink: #1f1d3d;
+  --color-ink-soft: #3b3957;
+  --color-muted: #5c5970;
+  --color-faint: #8d8898;
+  --color-saffron: #ea6a12;
+  --color-saffron-deep: #b84a05;
+  --color-saffron-soft: #ffeedd;
+  --color-sun: #ffb547;
+  --color-indigo: #25265e;
+  --color-indigo-soft: #ebebf6;
+  --color-haldi: #d99a00;
+  --color-haldi-soft: #fff4d6;
+  --color-peacock: #0e7c6b;
+  --color-peacock-soft: #e0f2ee;
+  --color-kumkum: #c8333a;
+  --color-kumkum-soft: #fde8e7;
+
+  --font-display: "Anek Latin", "Anek Devanagari", "Anek Tamil", "Anek Bangla", "Anek Telugu", sans-serif;
+  --font-sans: "Anek Latin", "Anek Devanagari", "Anek Tamil", "Anek Bangla", "Anek Telugu", "Anek Gujarati", "Anek Gurmukhi", "Anek Kannada", "Anek Malayalam", "Anek Odia", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-hindi: "Tiro Devanagari Hindi", serif;
+}
+
+html { background: var(--color-canvas); color-scheme: light; scroll-behavior: smooth; }
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: var(--color-saffron); color: #fff; }
+
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.display { font-family: var(--font-display); font-weight: 300; letter-spacing: -0.035em; }
+.hindi { font-family: var(--font-hindi); }
+
+/* gradient fill for the शब्दकोश wordmark, with a slow sheen passing over it */
+.wordmark { font-family: "Anek Devanagari", serif; font-weight: 600; letter-spacing: -0.01em; }
+.wordmark-fill {
+  background: linear-gradient(100deg, #b84a05 0%, #b84a05 35%, #ef7a1a 50%, #b84a05 65%, #b84a05 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: sheen 9s ease-in-out infinite;
+}
+@keyframes sheen { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
+
+/* jaali: a light lattice used in the footer and empty states */
+.jaali {
+  background-color: var(--color-raised);
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 9px, color-mix(in srgb, var(--color-saffron) 14%, transparent) 10px, transparent 11px),
+    linear-gradient(45deg, transparent 47%, color-mix(in srgb, var(--color-saffron) 10%, transparent) 48% 52%, transparent 53%),
+    linear-gradient(-45deg, transparent 47%, color-mix(in srgb, var(--color-saffron) 10%, transparent) 48% 52%, transparent 53%);
+  background-size: 28px 28px;
+}
+
+/* card glow that follows the cursor (set --x / --y from JS) */
+.spotlight { position: relative; isolation: isolate; }
+.spotlight::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; opacity: 0;
+  background: radial-gradient(300px circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--color-sun) 22%, transparent), transparent 70%);
+  transition: opacity .35s;
+}
+.spotlight:hover::before { opacity: 1; }
+
+.shimmer {
+  background: linear-gradient(90deg, transparent, rgba(234, 106, 18, .07), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { animation: marquee var(--speed, 40s) linear infinite; }
+.marquee-reverse { animation-direction: reverse; }
+.marquee-wrap:hover .marquee { animation-play-state: paused; }
+
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 120s linear infinite; }
+
+/* custom scrollbar: thin saffron thumb on a warm track */
+html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-saffron) 55%, transparent) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-saffron) 45%, var(--color-line-strong));
+  border: 3px solid var(--color-canvas); border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-saffron); }
+::-webkit-scrollbar-corner { background: transparent; }
+.scrollbar-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { border-width: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
