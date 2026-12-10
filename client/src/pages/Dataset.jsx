@@ -169,11 +169,13 @@ export default function DatasetPage() {
 
   return (
     <Page>
-      <div aria-hidden className="pointer-events-none absolute -right-48 -top-48 h-[560px] w-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(255,181,71,.4),rgba(255,250,243,0))]" />
-      <motion.div aria-hidden initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.4, delay: 0.4, ease: EASE }}
-        className="pointer-events-none absolute -right-10 top-16 hidden text-saffron/20 lg:block">
-        <div className="spin-slow"><Chakra size={340} /></div>
-      </motion.div>
+      {/* sun glow and a slow chakra, centred behind the navigation */}
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-300px] h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,181,71,.45),rgba(255,250,243,0))]" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-190px] -translate-x-1/2 text-saffron/25">
+        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.4, delay: 0.3, ease: EASE }}>
+          <div className="spin-slow"><Chakra size={420} /></div>
+        </motion.div>
+      </div>
 
       <Link to="/library" className="relative mt-4 inline-flex items-center gap-1.5 text-[15px] text-ink-soft transition-colors hover:text-saffron-deep">
         <ArrowLeft className="h-4 w-4" /> Back to the library
