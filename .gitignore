@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+linguavault.db
+uploads/
+.venv/
+venv/

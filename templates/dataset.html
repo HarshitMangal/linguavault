@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ ds.name }}{% endblock %}
+{% block content %}
+
+<h1>{{ ds.name }}</h1>
+<p class="meta">
+    <span class="pill">{{ ds.language }}</span> {{ ds.category }} ·
+    {{ ds.file_format|upper }} file · uploaded {{ ds.uploaded_on }} · {{ ds.downloads }} downloads
+</p>
+<p>{{ ds.description }}</p>
+{% if ds.source %}<p class="muted">Source: {{ ds.source }}</p>{% endif %}
+<p>{% for t in ds.tag_list %}<a class="tag" href="{{ url_for('home', q=t) }}">#{{ t }}</a> {% endfor %}</p>
+
+<div class="actions">
+    <a class="button" href="{{ url_for('download', dataset_id=ds.id) }}">Download</a>
+    <a class="button light" href="{{ url_for('api_dataset', dataset_id=ds.id) }}">View as JSON</a>
+    <form method="post" action="{{ url_for('delete', dataset_id=ds.id) }}"
+          onsubmit="return confirm('Delete this dataset?')">
+        <button class="danger" type="submit">Delete</button>
+    </form>
+</div>
+
+<!-- Statistics -->
+<h2>Linguistic statistics</h2>
+<p class="muted">Calculated from the column "{{ ds.text_column }}".</p>
+<div class="stats">
+    <div><b>{{ ds.stats.records }}</b><span>Records</span></div>
+    <div><b>{{ ds.stats.tokens }}</b><span>Total words (tokens)</span></div>
+    <div><b>{{ ds.stats.types }}</b><span>Unique words (types)</span></div>
+    <div><b>{{ ds.stats.ttr }}</b><span>Type-token ratio</span></div>
+    <div><b>{{ ds.stats.hapax }}</b><span>Words used once</span></div>
+    <div><b>{{ ds.stats.avg_words_per_record }}</b><span>Avg words / record</span></div>
+    <div><b>{{ ds.stats.avg_word_length }}</b><span>Avg word length</span></div>
+</div>
+
+<div class="two-col">
+    <div>
+        <h3>Most frequent words</h3>
+        {% set top = ds.stats.top_words %}
+        {% for word, count in top %}
+        <div class="bar-row">
+            <span class="bar-label">{{ word }}</span>
+            <span class="bar" style="width: {{ (count / top[0][1] * 100)|round }}%"></span>
+            <span class="bar-value">{{ count }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    <div>
+        <h3>Scripts used</h3>
+        {% for name, percent in ds.stats.scripts %}
+        <div class="bar-row">
+            <span class="bar-label">{{ name|title }}</span>
+            <span class="bar" style="width: {{ percent }}%"></span>
+            <span class="bar-value">{{ percent }}%</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Keyword in context -->
+<h2>Keyword in context (concordance)</h2>
+<form class="filters" method="get">
+    <input type="text" name="keyword" value="{{ keyword }}" placeholder="Type a word to find it in context">
+    <button type="submit">Find</button>
+</form>
+{% if results is not none %}
+    <p class="muted">{{ results|length }} match(es) for "{{ keyword }}"</p>
+    <table class="kwic">
+        {% for left, word, right in results %}
+        <tr><td class="left">{{ left }}</td><td class="key">{{ word }}</td><td>{{ right }}</td></tr>
+        {% endfor %}
+    </table>
+{% endif %}
+
+<!-- Preview -->
+<h2>Preview (first 10 records)</h2>
+<div class="table-wrap">
+<table>
+    <tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr>
+    {% for row in preview %}
+    <tr>{% for c in columns %}<td>{{ row[c] }}</td>{% endfor %}</tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

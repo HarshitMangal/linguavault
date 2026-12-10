@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}LinguaVault{% endblock %} - Dataset Library</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="container nav">
+            <a class="logo" href="{{ url_for('home') }}">LinguaVault</a>
+            <nav>
+                <a href="{{ url_for('home') }}">Browse</a>
+                <a href="{{ url_for('upload') }}">Upload</a>
+                <a href="{{ url_for('api_datasets') }}">API</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% for message in get_flashed_messages() %}
+            <div class="flash">{{ message }}</div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="container">
+        Minor Project · Dataset Library for Linguistic Development Research
+    </footer>
+</body>
+</html>

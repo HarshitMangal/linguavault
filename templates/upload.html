@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+
+<h1>Upload a dataset</h1>
+<p class="muted">Allowed files: <b>.txt</b> (one sentence per line), <b>.csv</b> (with a header row)
+   or <b>.json</b> (a list of records). Files must be UTF-8.</p>
+
+<form class="form" method="post" enctype="multipart/form-data">
+    <label>Dataset name *
+        <input type="text" name="name" required>
+    </label>
+
+    <label>Language *
+        <input type="text" name="language" placeholder="e.g. Hindi, English, Tamil" required>
+    </label>
+
+    <label>Category *
+        <select name="category" required>
+            {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+        </select>
+    </label>
+
+    <label>Description
+        <textarea name="description" rows="3"></textarea>
+    </label>
+
+    <label>Source (where the data came from)
+        <input type="text" name="source">
+    </label>
+
+    <label>Tags (comma separated)
+        <input type="text" name="tags" placeholder="e.g. news, children, speech">
+    </label>
+
+    <label>File *
+        <input type="file" name="file" accept=".txt,.csv,.json" required>
+    </label>
+
+    <button type="submit">Upload and analyse</button>
+</form>
+{% endblock %}

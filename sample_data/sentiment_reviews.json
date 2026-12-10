@@ -1,0 +1,14 @@
+[
+  {"text": "The movie was wonderful and the songs were beautiful.", "label": "positive"},
+  {"text": "Food was cold and the service was very slow.", "label": "negative"},
+  {"text": "Product achha hai, delivery bhi time pe hui.", "label": "positive"},
+  {"text": "Bilkul bekaar phone, battery ek din bhi nahi chalti.", "label": "negative"},
+  {"text": "The hotel room was clean and the staff was friendly.", "label": "positive"},
+  {"text": "Packaging was damaged and one item was missing.", "label": "negative"},
+  {"text": "Kitab bahut interesting hai, sabko padhni chahiye.", "label": "positive"},
+  {"text": "The app keeps crashing after the latest update.", "label": "negative"},
+  {"text": "It was an average experience, nothing special.", "label": "neutral"},
+  {"text": "Price thoda zyada hai par quality theek hai.", "label": "neutral"},
+  {"text": "Excellent teaching, the course was easy to follow.", "label": "positive"},
+  {"text": "Customer care ne koi help nahi ki.", "label": "negative"}
+]
