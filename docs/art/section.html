@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="shared.css">
+<style>
+  .frame { width: 1280px; height: 200px; }
+  .glow { position: absolute; right: -180px; top: -260px; width: 760px; height: 560px;
+    background: radial-gradient(closest-side, rgba(255,181,71,.75), rgba(255,250,243,0)); }
+  .chakra { position: absolute; right: 70px; top: -150px; color: rgba(234,106,18,.18); }
+  .strip { position: absolute; inset: auto 0 0 0; height: 64px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000); mask-image: linear-gradient(to bottom, transparent, #000); }
+  .text { position: absolute; left: 64px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+  .hi { font-family: "Tiro Devanagari Hindi", serif; font-size: 62px; line-height: 1.1; color: var(--saffron-deep); }
+  .en { margin-top: 2px; font-size: 30px; font-weight: 300; letter-spacing: -.02em; color: var(--ink); }
+  .rule { position: absolute; left: 64px; right: 64px; bottom: 0; height: 2px; background: linear-gradient(90deg, #ea6a12, rgba(255,181,71,.4) 60%, transparent); }
+</style></head>
+<body><div class="frame grain">
+  <div class="glow"></div>
+  <div class="chakra" data-chakra="380"></div>
+  <div class="strip jaali"></div>
+  <div class="text"><div class="hi" id="hi"></div><div class="en" id="en"></div></div>
+  <div class="rule"></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById('hi').textContent = q.get('hi');
+  document.getElementById('en').textContent = q.get('en');
+</script>
+<script src="shared.js"></script></body></html>

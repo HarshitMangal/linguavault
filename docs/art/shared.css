@@ -1,0 +1,28 @@
+/* Shared look for the README artwork: the same palette and fonts as the website. */
+@import url("https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400&family=Anek+Devanagari:wght@300;400;600&family=Anek+Gujarati:wght@400&family=Anek+Gurmukhi:wght@400&family=Anek+Kannada:wght@400&family=Anek+Latin:wght@300;400;500;600&family=Anek+Malayalam:wght@400&family=Anek+Odia:wght@400&family=Anek+Tamil:wght@400&family=Anek+Telugu:wght@400&family=JetBrains+Mono:wght@400&family=Tiro+Devanagari+Hindi&display=block");
+:root {
+  --canvas: #fffaf3; --raised: #fff4e6; --ink: #25265e; --ink-soft: #45456b; --muted: #5c5970;
+  --saffron: #ea6a12; --saffron-deep: #b84a05; --sun: #ffb547; --peacock: #0f766e; --haldi: #d99a06;
+  --line: #efe3d3; --line-strong: #e2cfb8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--canvas); color: var(--ink); font-family: "Anek Latin", "Anek Devanagari", "Anek Bangla", "Anek Tamil", "Anek Telugu", "Anek Kannada", "Anek Malayalam", "Anek Gujarati", "Anek Gurmukhi", "Anek Odia", sans-serif; -webkit-font-smoothing: antialiased; }
+.frame { position: relative; overflow: hidden; background: var(--canvas); }
+.hindi { font-family: "Tiro Devanagari Hindi", serif; }
+.mono { font-family: "JetBrains Mono", monospace; }
+.wordmark {
+  font-family: "Anek Devanagari", serif; font-weight: 600; line-height: 1.15;
+  background: linear-gradient(100deg, #b84a05 0%, #c9590b 38%, #f08a2a 52%, #c9590b 66%, #b84a05 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.jaali {
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 9px, rgba(234,106,18,.14) 10px, transparent 11px),
+    linear-gradient(45deg, transparent 47%, rgba(234,106,18,.10) 48% 52%, transparent 53%),
+    linear-gradient(-45deg, transparent 47%, rgba(234,106,18,.10) 48% 52%, transparent 53%);
+  background-size: 28px 28px;
+}
+.grain::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
