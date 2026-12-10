@@ -100,11 +100,51 @@ function Concordance({ id }) {
   );
 }
 
-const STATS = [
-  ['records', 'Records'], ['sentences', 'Sentences'], ['tokens', 'Tokens', 'Total words'], ['types', 'Types', 'Different words'],
-  ['ttr', 'Type-token ratio', 'Vocabulary richness: types ÷ tokens', true], ['hapax', 'Hapax legomena', 'Words that occur only once'],
-  ['avgTokensPerRecord', 'Words per record', '', true], ['avgWordLength', 'Average word length', '', true],
-];
+/** The sample's numbers as a bento: one big saffron tile and three smaller ones. */
+function StatsBento({ s }) {
+  const tile = 'rounded-3xl bg-surface p-6 ring-1 ring-line';
+  const hapaxShare = s.types ? Math.round((s.hapax / s.types) * 100) : 0;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
+      <Reveal className="relative overflow-hidden rounded-3xl bg-[linear-gradient(150deg,#ffb547,#ea6a12_70%)] p-7 text-white sm:col-span-2 lg:row-span-2">
+        <div className="absolute -bottom-24 -right-24 text-white/25"><div className="spin-slow"><Chakra size={300} /></div></div>
+        <div className="relative text-white/85">Words measured</div>
+        <Counter value={s.tokens} className="display relative mt-2 block text-7xl" />
+        <p className="relative mt-3 max-w-xs text-white/90">
+          from <b className="font-medium text-white">{formatNumber(s.records)}</b> records and <b className="font-medium text-white">{formatNumber(s.sentences)}</b> sentences,
+          about <b className="font-medium text-white">{Math.round(s.avgTokensPerRecord)}</b> words in each record.
+        </p>
+      </Reveal>
+
+      <Reveal delay={0.08} className={`${tile} sm:col-span-2`}>
+        <div className="flex items-baseline justify-between gap-4">
+          <div><Counter value={s.types} className="display block text-5xl" /><div className="mt-1 text-sm text-muted">different words (types)</div></div>
+          <div className="text-right"><span className="display text-3xl text-saffron-deep">{s.ttr}</span><div className="mt-1 text-sm text-muted">type-token ratio</div></div>
+        </div>
+        <div className="mt-5 h-2 overflow-hidden rounded-full bg-canvas ring-1 ring-line">
+          <motion.div className="h-full rounded-full bg-[linear-gradient(90deg,#ffb547,#ea6a12)]" initial={{ width: 0 }}
+            whileInView={{ width: `${Math.min(100, s.ttr * 100)}%` }} viewport={{ once: true }} transition={{ duration: 1.2, ease: EASE }} />
+        </div>
+        <p className="mt-2 text-sm text-muted">Higher means a richer vocabulary: fewer words repeat.</p>
+      </Reveal>
+
+      <Reveal delay={0.14} className={tile}>
+        <Counter value={s.hapax} className="display block text-5xl" />
+        <div className="mt-1 text-sm text-muted">hapax legomena</div>
+        <p className="mt-4 text-sm text-ink-soft"><span className="num text-ink">{hapaxShare}%</span> of the vocabulary appears only once.</p>
+      </Reveal>
+
+      <Reveal delay={0.2} className={`${tile} jaali`}>
+        <span className="display block text-5xl">{s.avgWordLength}</span>
+        <div className="mt-1 text-sm text-muted">letters per word, on average</div>
+        <div className="mt-4 flex gap-1" aria-hidden>
+          {Array.from({ length: Math.round(s.avgWordLength) }, (_, i) => <span key={i} className="h-5 w-3 rounded-sm bg-saffron/70" />)}
+        </div>
+      </Reveal>
+    </div>
+  );
+}
+
 
 export default function DatasetPage() {
   const { id } = useParams();
@@ -125,18 +165,21 @@ export default function DatasetPage() {
   const s = ds.stats;
   const busy = ds.status === 'queued' || ds.status === 'analyzing';
   // feature the first real word: skip single letters, numbers and markup leftovers like "frac" or "https"
-  const top = s?.topWords?.find(([w]) => w.length > 1 && !/^\d+$/.test(w) && !/^(https?|www|org|com|frac|wav|audio|src)$/i.test(w));
   const rise = (d) => ({ initial: { opacity: 0, y: 18, filter: 'blur(8px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { duration: 0.8, delay: d, ease: EASE } });
 
   return (
     <Page>
       <div aria-hidden className="pointer-events-none absolute -right-48 -top-48 h-[560px] w-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(255,181,71,.4),rgba(255,250,243,0))]" />
+      <motion.div aria-hidden initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.4, delay: 0.4, ease: EASE }}
+        className="pointer-events-none absolute -right-10 top-16 hidden text-saffron/20 lg:block">
+        <div className="spin-slow"><Chakra size={340} /></div>
+      </motion.div>
 
       <Link to="/library" className="relative mt-4 inline-flex items-center gap-1.5 text-[15px] text-ink-soft transition-colors hover:text-saffron-deep">
         <ArrowLeft className="h-4 w-4" /> Back to the library
       </Link>
 
-      <header className="relative mt-8 grid gap-10 lg:grid-cols-[1fr_300px]">
+      <header className="relative mt-8">
         <div>
           <motion.div {...rise(0)} className="flex flex-wrap items-center gap-3">
             <SourceTag source={ds.source} className="!text-sm" />
@@ -171,17 +214,6 @@ export default function DatasetPage() {
           </motion.div>
         </div>
 
-        {/* the dataset's most frequent word, in its own script */}
-        {top && (
-          <motion.div initial={{ opacity: 0, scale: 0.94, filter: 'blur(10px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-            transition={{ duration: 1, delay: 0.3, ease: EASE }}
-            className="relative self-start overflow-hidden rounded-3xl bg-[linear-gradient(160deg,#ffb547,#ea6a12_75%)] p-7 text-white">
-            <div className="absolute -bottom-20 -right-20 text-white/25"><div className="spin-slow"><Chakra size={220} /></div></div>
-            <div className="relative text-sm text-white/85">Most frequent word</div>
-            <div className="relative mt-3 truncate text-6xl leading-[1.3]" title={top[0]}>{top[0]}</div>
-            <div className="relative mt-2 text-white/85"><span className="num text-white">{formatNumber(top[1])}</span> times in the sample</div>
-          </motion.div>
-        )}
       </header>
 
       <AnimatePresence mode="wait">
@@ -203,17 +235,8 @@ export default function DatasetPage() {
       {s && (
         <>
           <Heading label="Measured from a sample" title="Linguistic statistics"
-            aside={<span className="text-sm text-muted">{formatNumber(s.sampled || s.records)} records · column “{ds.textColumn}”</span>} />
-          <Reveal>
-            <div className="grid grid-cols-2 overflow-hidden rounded-2xl bg-surface ring-1 ring-line sm:grid-cols-4">
-              {STATS.map(([k, label, hint, decimals], i) => (
-                <div key={k} title={hint} className={`border-line p-6 ${i % 4 !== 3 ? 'sm:border-r' : ''} ${i % 2 === 0 ? 'max-sm:border-r' : ''} ${i < 4 ? 'border-b' : 'max-sm:border-b'}`}>
-                  {decimals ? <span className="display block text-4xl">{s[k]}</span> : <Counter value={s[k]} className="display block text-4xl" />}
-                  <div className="mt-1 text-sm text-muted">{label}</div>
-                </div>
-              ))}
-            </div>
-          </Reveal>
+            aside={<span className="text-sm text-muted">{formatNumber(s.sampled || s.records)} records · column “{ds.textColumn.length > 28 ? `${ds.textColumn.slice(0, 28)}…` : ds.textColumn}”</span>} />
+          <StatsBento s={s} />
 
           <div className="grid gap-x-10 lg:grid-cols-2">
             <div>

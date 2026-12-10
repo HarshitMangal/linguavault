@@ -1,12 +1,12 @@
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Route, Routes, useLocation, Link } from 'react-router-dom';
+import { Route, Routes, useLocation, Link } from 'react-router-dom';
 import Explore from './pages/Explore.jsx';
 import DatasetPage from './pages/Dataset.jsx';
 import Crawler from './pages/Crawler.jsx';
 import Upload from './pages/Upload.jsx';
 import Library from './pages/Library.jsx';
-import Curtain from './components/Curtain.jsx';
+import Curtain, { CURTAIN_SECONDS } from './components/Curtain.jsx';
 import { useEvents } from './events.jsx';
 import { EASE } from './components/ui.jsx';
 import Ornament from './components/Ornament.jsx';
@@ -27,7 +27,11 @@ function Logo() {
 
 const LINKS = [['/', 'Home'], ['/library', 'Library'], ['/crawler', 'Crawler'], ['/upload', 'Add data']];
 
+// which nav item is lit: a dataset page belongs to the library
+const isActive = (to, path) => (to === '/' ? path === '/' : path.startsWith(to) || (to === '/library' && path.startsWith('/dataset')));
+
 function Nav() {
+  const { pathname } = useLocation();
   const { feed, connected } = useEvents();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
@@ -45,16 +49,12 @@ function Nav() {
         <Logo />
         <div className="flex items-center rounded-full bg-surface/80 p-1 ring-1 ring-line backdrop-blur">
           {LINKS.map(([to, label]) => (
-            <NavLink key={to} to={to} end={to === '/'}
-              className={({ isActive }) => `relative rounded-full px-4 py-1.5 text-[15px] transition-colors max-sm:px-3 ${isActive ? 'text-white' : 'text-ink-soft hover:text-ink'}`}>
-              {({ isActive }) => (
-                <>
-                  {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-indigo"
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-                  <span className="relative">{label}</span>
-                </>
-              )}
-            </NavLink>
+            <Link key={to} to={to}
+              className={`relative rounded-full px-4 py-1.5 text-[15px] transition-colors max-sm:px-3 ${isActive(to, pathname) ? 'text-white' : 'text-ink-soft hover:text-ink'}`}>
+              {isActive(to, pathname) && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-indigo"
+                transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+              <span className="relative">{label}</span>
+            </Link>
           ))}
         </div>
         <Link to="/crawler" title={connected ? 'Connected to the crawler' : 'Not connected'}
@@ -74,8 +74,8 @@ export function Page({ children, className = '' }) {
   return (
     <motion.main
       initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.7, ease: EASE } }}
-      exit={{ opacity: 0, transition: { duration: 0.35 } }}
+      animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.8, delay: 0.35, ease: EASE } }}
+      exit={{ opacity: 0, transition: { duration: CURTAIN_SECONDS * 0.3, ease: 'easeIn' } }}
       className={`relative mx-auto max-w-6xl px-4 pb-28 pt-28 sm:px-6 ${className}`}
     >
       {children}
@@ -108,7 +108,6 @@ export default function App() {
   const location = useLocation();
   const first = useRef(true);
   useEffect(() => {
-    window.scrollTo({ top: 0 });
     const t = setTimeout(() => { first.current = false; }, 50);
     return () => clearTimeout(t);
   }, [location.pathname]);
@@ -118,7 +117,8 @@ export default function App() {
       {/* sunrise curtain on every page change (not on the first load) */}
       <AnimatePresence>{!first.current && <Curtain key={location.pathname} />}</AnimatePresence>
       <div className="flex-1">
-        <AnimatePresence mode="wait">
+        {/* jump to the top only once the old page is gone, i.e. while the curtain covers the screen */}
+        <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo({ top: 0 })}>
           <Routes location={location} key={location.pathname}>
             <Route path="/" element={<Explore />} />
             <Route path="/library" element={<Library />} />
