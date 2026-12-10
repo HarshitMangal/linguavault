@@ -11,6 +11,10 @@ import { connection, discoverQueue, analyzeQueue, enqueueAnalysis, enqueueDiscov
 import { SOURCE_INFO } from './crawlers/index.js';
 import { CATEGORIES, formatFromName, kwic, parseContent } from './analysis.js';
 import { parseLanguageInput } from './languages.js';
+import { seedFromSnapshot } from './seed.js';
+
+seedFromSnapshot();
+const startedAt = new Date().toISOString();
 
 const app = express();
 app.use(cors());
@@ -23,6 +27,9 @@ const upload = multer({
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const id = (req) => Number(req.params.id);
+
+// the website calls this to find out whether the server is awake
+app.get('/api/health', (req, res) => res.json({ ok: true, startedAt, datasets: db.countDatasets() }));
 
 // ---------------------------------------------------------------- datasets
 
@@ -196,3 +203,7 @@ app.use((err, req, res, _next) => {
 });
 
 app.listen(config.port, () => console.log(`API listening on http://localhost:${config.port}`));
+
+// On a single free server the worker runs inside the API process (RUN_WORKER=1).
+// Locally it runs as its own process with `npm run worker`.
+if (process.env.RUN_WORKER === '1') await import('./worker.js');

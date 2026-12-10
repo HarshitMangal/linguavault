@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Page } from '../App.jsx';
-import { api, SOURCES, formatNumber } from '../api.js';
+import { api, SOURCES, formatNumber, useServer } from '../api.js';
 import { useThrottledRefresh } from '../events.jsx';
 import Sun, { Chakra } from '../components/Sun.jsx';
 import Ornament from '../components/Ornament.jsx';
@@ -196,11 +196,12 @@ function HowItWorks() {
 export default function Explore() {
   const [summary, setSummary] = useState(null);
   const [languages, setLanguages] = useState([]);
+  const serverState = useServer();   // reload when the server wakes up
   const loadMeta = useCallback(() => {
     api.summary().then(setSummary);
     api.languages().then(setLanguages);
   }, []);
-  useEffect(() => { loadMeta(); }, [loadMeta]);
+  useEffect(() => { loadMeta(); }, [loadMeta, serverState]);
   useThrottledRefresh(loadMeta, 2500, (e) => e.type === 'completed' || e.type === 'progress');
 
   return (

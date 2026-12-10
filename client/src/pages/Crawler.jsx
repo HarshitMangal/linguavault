@@ -2,26 +2,35 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Play, Plus, X, Globe, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Page } from '../App.jsx';
-import { api, SOURCES, STATIC, formatNumber, timeAgo } from '../api.js';
+import { api, API_BASE, useServer, SOURCES, formatNumber, timeAgo } from '../api.js';
 import { Chakra } from '../components/Sun.jsx';
 import { useEvents, useThrottledRefresh } from '../events.jsx';
 import { Button, Counter, EASE, Reveal, SourceTag } from '../components/ui.jsx';
 
-/** Shown in the static build: the chakra stands still because nothing is running. */
+/** Shown while there is no live server: either it is waking up or this build has none. */
 function OfflineCard() {
+  const state = useServer();
   const [meta, setMeta] = useState(null);
-  useEffect(() => { api.meta?.().then(setMeta); }, []);
+  useEffect(() => { api.meta?.().then(setMeta).catch(() => {}); }, []);
+  const waking = state === 'waking';
   return (
     <div className="w-full rounded-2xl bg-surface p-6 ring-1 ring-line lg:w-80">
       <div className="flex items-center gap-3">
-        <span className="text-line-strong"><Chakra size={40} /></span>
+        <span className={waking ? 'text-saffron' : 'text-line-strong'}>
+          <span className={`block ${waking ? 'animate-[spin_6s_linear_infinite]' : ''}`}><Chakra size={40} /></span>
+        </span>
         <div>
-          <div className="flex items-center gap-2 font-medium"><span className="h-2 w-2 rounded-full bg-line-strong" />Crawler offline</div>
-          <div className="text-sm text-muted">{meta ? `Snapshot from ${new Date(meta.exportedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Static snapshot'}</div>
+          <div className="flex items-center gap-2 font-medium">
+            <span className={`h-2 w-2 rounded-full ${waking ? 'animate-pulse bg-haldi' : 'bg-line-strong'}`} />
+            {waking ? 'Waking the server' : 'Crawler offline'}
+          </div>
+          <div className="text-sm text-muted">{meta ? `Saved copy from ${new Date(meta.exportedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Saved copy'}</div>
         </div>
       </div>
       <p className="mt-4 text-sm leading-relaxed text-ink-soft">
-        This online demo has no server, so nothing is crawled here. Run the project locally with Redis to see the crawler work live.
+        {waking
+          ? 'The crawler runs on a free server that sleeps when nobody visits. It is starting now, which takes about a minute. This page turns live by itself.'
+          : 'The server could not be reached, so this is the saved copy of the library. Run the project locally to see the crawler work.'}
       </p>
     </div>
   );
@@ -85,6 +94,7 @@ function every(ms) {
 }
 
 function SourceCard({ s, onRun, active, delay }) {
+  const live = useServer() === 'live';
   const [query, setQuery] = useState('');
   const placeholder = s.id === 'web' ? 'Crawl one URL (optional)' : 'Custom search (optional)';
   return (
@@ -101,7 +111,7 @@ function SourceCard({ s, onRun, active, delay }) {
         </div>
         <div className="mt-4 text-sm text-ink-soft">{every(s.every)}</div>
         <div className="text-sm text-muted">{s.next ? `next run ${timeAgo(s.next)}` : 'not scheduled'}</div>
-        {!STATIC && <form className="mt-6 flex items-center gap-1 rounded-full bg-canvas p-1 ring-1 ring-line focus-within:ring-saffron"
+        {live && <form className="mt-6 flex items-center gap-1 rounded-full bg-canvas p-1 ring-1 ring-line focus-within:ring-saffron"
           onSubmit={(e) => { e.preventDefault(); onRun(s.id, query); setQuery(''); }}>
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder}
             className="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none placeholder:text-faint" />
@@ -140,6 +150,7 @@ function JobRow({ job }) {
 }
 
 function EventLog() {
+  const live = useServer() === 'live';
   const { feed } = useEvents();
   const describe = (e) => {
     const what = e.queue === 'analyze' ? 'analysis' : 'crawl';
@@ -151,7 +162,7 @@ function EventLog() {
   };
   return (
     <div className="h-[320px] overflow-y-auto rounded-2xl bg-surface px-5 py-3 ring-1 ring-line">
-      {feed.length === 0 && <p className="py-10 text-center text-sm text-muted">{STATIC ? 'Offline. Live events appear here when the server runs.' : 'Listening for job events…'}</p>}
+      {feed.length === 0 && <p className="py-10 text-center text-sm text-muted">{!live ? 'Offline. Live events appear here when the server runs.' : 'Listening for job events…'}</p>}
       <AnimatePresence initial={false}>
         {feed.map((e) => {
           const [text, dot] = describe(e);
@@ -179,12 +190,14 @@ function Heading({ title, aside }) {
 }
 
 export default function Crawler() {
+  const serverState = useServer();
+  const live = serverState === 'live';
   const [state, setState] = useState(null);
   const [seed, setSeed] = useState('');
   const [message, setMessage] = useState('');
 
   const load = useCallback(() => api.crawler().then(setState), []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, serverState]);
   useThrottledRefresh(load, 1200);
 
   const run = async (source, query) => {
@@ -214,7 +227,7 @@ export default function Crawler() {
           <p className="text-[15px] text-muted"><span className="hindi text-lg text-ink-soft">खोजी</span> · the crawler</p>
           <motion.h1 className="display mt-3 text-5xl leading-[1.05] sm:text-6xl"
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
-            {STATIC ? <>Offline <span className="text-muted">for now.</span></>
+            {!live ? <>{serverState === 'waking' ? 'Waking up' : 'Offline'} <span className="text-muted">{serverState === 'waking' ? 'right now.' : 'for now.'}</span></>
               : activeJob ? <>Searching <span className="text-saffron">{SOURCES[activeJob.data.source]?.label}</span> right now.</> : <>Resting until the next run.</>}
           </motion.h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
@@ -238,7 +251,7 @@ export default function Crawler() {
           )}
         </div>
         <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1, delay: 0.15, ease: EASE }}>
-          {STATIC ? <OfflineCard /> : <NextRuns sources={state?.sources} activeSource={activeJob?.data.source} />}
+          {!live ? <OfflineCard /> : <NextRuns sources={state?.sources} activeSource={activeJob?.data.source} />}
         </motion.div>
       </section>
 
@@ -253,7 +266,7 @@ export default function Crawler() {
         )}
       </AnimatePresence>
 
-      <Heading title="Sources" aside={<span className="text-sm text-muted">{STATIC ? 'Counts from the snapshot' : 'Press play to crawl one now'}</span>} />
+      <Heading title="Sources" aside={<span className="text-sm text-muted">{!live ? 'Counts from the snapshot' : 'Press play to crawl one now'}</span>} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {state?.sources.map((s, i) => <SourceCard key={s.id} s={s} onRun={run} active={activeJob?.data.source === s.id} delay={i * 0.06} />)}
       </div>
@@ -267,7 +280,7 @@ export default function Crawler() {
             </AnimatePresence>
             {state && !busy.length && (
               <div className="jaali grid h-[320px] place-items-center rounded-2xl text-center">
-                <p className="rounded-full bg-surface px-4 py-2 text-sm text-muted ring-1 ring-line">{STATIC ? 'Nothing runs while the crawler is offline.' : 'Nothing running. Start a crawl above.'}</p>
+                <p className="rounded-full bg-surface px-4 py-2 text-sm text-muted ring-1 ring-line">{!live ? 'Nothing runs while the crawler is offline.' : 'Nothing running. Start a crawl above.'}</p>
               </div>
             )}
           </div>
@@ -292,12 +305,12 @@ export default function Crawler() {
                 <Globe className="h-4 w-4 shrink-0 text-peacock" />
                 <a href={s.url} target="_blank" rel="noreferrer" className="truncate text-ink-soft hover:text-saffron-deep">{s.url.replace(/^https?:\/\//, '')}</a>
                 <span className="ml-auto shrink-0 text-sm text-faint">{s.last_crawled_at ? `crawled ${timeAgo(s.last_crawled_at)}` : 'not crawled yet'}</span>
-                {!STATIC && <button onClick={() => api.removeSeed(s.id).then(load)} className="text-faint opacity-0 transition group-hover:opacity-100 hover:text-kumkum" title="Remove seed"><X className="h-4 w-4" /></button>}
+                {live && <button onClick={() => api.removeSeed(s.id).then(load)} className="text-faint opacity-0 transition group-hover:opacity-100 hover:text-kumkum" title="Remove seed"><X className="h-4 w-4" /></button>}
               </motion.li>
             ))}
           </AnimatePresence>
         </ul>
-        {!STATIC && <form onSubmit={addSeed} className="flex items-center gap-2 border-t border-line px-3 py-3">
+        {live && <form onSubmit={addSeed} className="flex items-center gap-2 border-t border-line px-3 py-3">
           <Plus className="ml-2 h-4 w-4 text-faint" />
           <input value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Add a page, e.g. https://example.org/language-resources"
             className="min-w-0 flex-1 bg-transparent py-1.5 text-[15px] outline-none placeholder:text-faint" />

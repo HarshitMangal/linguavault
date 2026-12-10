@@ -110,6 +110,28 @@ export function upsertDataset(item) {
   return { id: Number(info.lastInsertRowid), isNew: true };
 }
 
+/** Count of datasets, used to decide whether the library needs seeding. */
+export const countDatasets = () => db.prepare('SELECT COUNT(*) n FROM datasets').get().n;
+
+/** Put back one dataset from the saved snapshot, keeping its id so old links still work. */
+export function importDataset(d) {
+  db.prepare(`INSERT OR IGNORE INTO datasets (id, source, source_id, title, description, url, download_url,
+      languages, category, license, author, tags, file_format, size_bytes, popularity, status, status_note,
+      text_column, stats_json, sample_json, discovered_at, updated_at)
+    VALUES (@id, @source, @source_id, @title, @description, @url, @download_url, @languages, @category,
+      @license, @author, @tags, @file_format, @size_bytes, @popularity, @status, @status_note,
+      @text_column, @stats_json, @sample_json, @discovered_at, @updated_at)`).run({
+    id: d.id, source: d.source, source_id: d.sourceId, title: d.title, description: d.description || '',
+    url: d.url || '', download_url: d.downloadUrl || '', languages: d.languages.map((l) => l.code).join(','),
+    category: d.category, license: d.license || '', author: d.author || '', tags: d.tags.join(','),
+    file_format: d.fileFormat || '', size_bytes: d.sizeBytes || 0, popularity: d.popularity || 0,
+    // anything that was still waiting for analysis keeps just its metadata
+    status: d.status === 'analyzed' ? 'analyzed' : 'metadata', status_note: d.status === 'analyzed' ? '' : (d.statusNote || ''),
+    text_column: d.textColumn || '', stats_json: d.stats ? JSON.stringify(d.stats) : '',
+    sample_json: d.sample ? JSON.stringify(d.sample) : '', discovered_at: d.discoveredAt, updated_at: d.updatedAt || d.discoveredAt,
+  });
+}
+
 export function setStatus(id, status, note = '') {
   db.prepare("UPDATE datasets SET status=?, status_note=?, updated_at=datetime('now') WHERE id=?").run(status, note, id);
 }

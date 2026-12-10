@@ -3,7 +3,7 @@ import { Search, Loader2 } from 'lucide-react';
 import { forwardRef, useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Page } from '../App.jsx';
-import { api, SOURCES, formatNumber, timeAgo } from '../api.js';
+import { api, SOURCES, formatNumber, timeAgo, useServer } from '../api.js';
 import { useThrottledRefresh } from '../events.jsx';
 import ChakraLoader from '../components/Loader.jsx';
 import { Button, Counter, EASE, LanguageChips, OrnateCard, Reveal, SourceTag, Spark, StatusPill } from '../components/ui.jsx';
@@ -41,6 +41,7 @@ const SORTS = [['recent', 'Newest'], ['popular', 'Most popular'], ['size', 'Most
 
 export default function Library() {
   const [params, setParams] = useSearchParams();
+  const serverState = useServer();   // reload when the server wakes up
   const filters = Object.fromEntries(['q', 'language', 'source', 'category', 'sort', 'status'].map((k) => [k, params.get(k) || '']));
   const [query, setQuery] = useState(filters.q);
   const [summary, setSummary] = useState(null);
@@ -61,7 +62,7 @@ export default function Library() {
     api.summary().then(setSummary);
     api.languages().then(setLanguages);
   }, []);
-  useEffect(() => { loadMeta(); api.categories().then(setCategories); }, [loadMeta]);
+  useEffect(() => { loadMeta(); api.categories().then(setCategories); }, [loadMeta, serverState]);
   useThrottledRefresh(loadMeta, 2500, (e) => e.type === 'completed' || e.type === 'progress');
 
   const key = params.toString();
@@ -70,7 +71,7 @@ export default function Library() {
     setPage(1);
     setQuery(filters.q);
     api.datasets({ ...filters, page: 1 }).then((r) => { setResult(r); setLoading(false); });
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, serverState]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const t = setTimeout(() => query !== filters.q && set('q', query), 300);

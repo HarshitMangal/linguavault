@@ -1,0 +1,30 @@
+# Render blueprint for the Shabdkosh backend (free plan).
+# One web service runs the API and the crawler worker together (RUN_WORKER=1),
+# backed by a free Render Key Value (Redis) for the BullMQ queues.
+# The free disk is wiped when the service sleeps, so on every start the library
+# is refilled from the snapshot in client/public/data (see server/src/seed.js).
+services:
+  - type: keyvalue
+    name: shabdkosh-redis
+    plan: free
+    maxmemoryPolicy: noeviction   # BullMQ must never lose queued jobs
+    ipAllowList: []               # reachable only from inside Render
+
+  - type: web
+    name: shabdkosh-api
+    runtime: node
+    plan: free
+    branch: node-rewrite
+    buildCommand: npm install --workspace server
+    startCommand: npm start --workspace server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: RUN_WORKER
+        value: "1"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: shabdkosh-redis
+          property: connectionString

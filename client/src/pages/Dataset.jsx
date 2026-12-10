@@ -3,7 +3,7 @@ import { ArrowLeft, Download, ExternalLink, RefreshCw, Search } from 'lucide-rea
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Page } from '../App.jsx';
-import { api, STATIC, formatBytes, formatNumber, timeAgo } from '../api.js';
+import { api, API_BASE, useServer, formatBytes, formatNumber, timeAgo } from '../api.js';
 import { useEventListener } from '../events.jsx';
 import ChakraLoader from '../components/Loader.jsx';
 import { Chakra } from '../components/Sun.jsx';
@@ -147,12 +147,13 @@ function StatsBento({ s }) {
 
 
 export default function DatasetPage() {
+  const live = useServer() === 'live';
   const { id } = useParams();
   const [ds, setDs] = useState(null);
   const [error, setError] = useState('');
 
   const load = useCallback(() => api.dataset(id).then(setDs).catch((e) => setError(e.message)), [id]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, live]);
 
   // the worker tells us (through SSE) when this dataset's analysis finishes
   useEventListener((e) => {
@@ -209,10 +210,10 @@ export default function DatasetPage() {
           )}
           <motion.div {...rise(0.4)} className="mt-8 flex flex-wrap gap-2">
             {ds.url && <Button as="a" href={ds.url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" />Open at source</Button>}
-            {STATIC
+            {!live
               ? ds.downloadUrl && <Button as="a" variant="ghost" href={ds.downloadUrl} target="_blank" rel="noreferrer"><Download className="h-4 w-4" />Download</Button>
-              : (ds.hasFile || ds.downloadUrl) && <Button as="a" variant="ghost" href={`/api/datasets/${ds.id}/download`}><Download className="h-4 w-4" />Download</Button>}
-            {!STATIC && <Button variant="ghost" disabled={busy} onClick={() => api.reanalyze(ds.id).then(load)}><RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />Re-analyse</Button>}
+              : (ds.hasFile || ds.downloadUrl) && <Button as="a" variant="ghost" href={`${API_BASE}/api/datasets/${ds.id}/download`}><Download className="h-4 w-4" />Download</Button>}
+            {live && <Button variant="ghost" disabled={busy} onClick={() => api.reanalyze(ds.id).then(load)}><RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />Re-analyse</Button>}
           </motion.div>
         </div>
 

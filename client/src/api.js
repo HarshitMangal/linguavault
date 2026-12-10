@@ -1,10 +1,44 @@
 // Data access for Shabdkosh.
-// Normal mode talks to the Express API. The static build (VITE_STATIC=1) has no server:
-// it reads a snapshot of the library from /data/*.json and searches it in the browser.
-export const STATIC = import.meta.env.VITE_STATIC === '1';
+// Locally the site talks to the Express API. The deployed site (VITE_STATIC=1) is hosted on
+// its own; it carries a snapshot of the library in /data/*.json. If VITE_API_URL is set it
+// also wakes the free Render server and switches to live data once the server answers.
+import { useSyncExternalStore } from 'react';
+
+const SNAPSHOT_BUILD = import.meta.env.VITE_STATIC === '1';
+export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+// ---------------------------------------------------------------- server state
+// 'live'    the API answers, everything works
+// 'waking'  waiting for the sleeping free server to start (about a minute)
+// 'offline' no server: the saved snapshot is shown
+const server = {
+  state: !SNAPSHOT_BUILD ? 'live' : API_BASE ? 'waking' : 'offline',
+  since: Date.now(),
+};
+const watchers = new Set();
+const setState = (state) => { server.state = state; server.since = Date.now(); watchers.forEach((fn) => fn()); };
+
+export const useServer = () => useSyncExternalStore(
+  (fn) => { watchers.add(fn); return () => watchers.delete(fn); },
+  () => server.state,
+);
+export const serverSince = () => server.since;
+
+async function wake() {
+  const giveUp = Date.now() + 3 * 60_000;
+  while (Date.now() < giveUp) {
+    try {
+      const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(15_000) });
+      if (res.ok) return setState('live');
+    } catch { /* still starting */ }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  setState('offline');
+}
+if (server.state === 'waking') wake();
 
 async function request(path, options = {}) {
-  const res = await fetch(`/api${path}`, options);
+  const res = await fetch(`${API_BASE}/api${path}`, options);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
   return body;
@@ -38,7 +72,7 @@ const file = (name) => (cache[name] ??= fetch(`/data/${name}`).then((r) => {
   if (!r.ok) throw new Error('Not found');
   return r.json();
 }));
-const offline = () => Promise.reject(new Error('The crawler is offline in this online demo. Run the project locally to use it.'));
+const offline = () => Promise.reject(new Error('The server is not awake yet. Try again in a minute.'));
 const tokens = (text) => String(text).match(/[\p{L}\p{M}\p{N}]+/gu) || [];   // same rule as the server
 
 const ORDER = {
@@ -84,7 +118,12 @@ const staticApi = {
   reanalyze: offline, upload: offline, runCrawl: offline, addSeed: offline, removeSeed: offline,
 };
 
-export const api = STATIC ? staticApi : liveApi;
+// every call goes to the live API when the server is awake, otherwise to the snapshot
+export const api = Object.fromEntries(
+  [...new Set([...Object.keys(liveApi), ...Object.keys(staticApi)])].map((name) => [name,
+    (...args) => (server.state === 'live' && liveApi[name] ? liveApi : staticApi)[name](...args)]),
+);
+
 
 export const SOURCES = {
   huggingface: { label: 'Hugging Face', color: 'var(--color-haldi)' },

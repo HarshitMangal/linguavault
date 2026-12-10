@@ -11,6 +11,8 @@ import { useEvents } from './events.jsx';
 import { EASE } from './components/ui.jsx';
 import Ornament from './components/Ornament.jsx';
 import Wordmark from './components/Wordmark.jsx';
+import WakeBanner from './components/WakeBanner.jsx';
+import { useServer } from './api.js';
 
 function Logo() {
   return (
@@ -49,6 +51,7 @@ function NavLinks({ pill, className = '' }) {
 
 function Nav() {
   const { feed, connected } = useEvents();
+  const server = useServer();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   useMotionValueEvent(scrollY, 'change', (v) => setScrolled(v > 24));
@@ -65,13 +68,13 @@ function Nav() {
       <nav className="mx-auto grid h-[68px] max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-4 max-sm:flex max-sm:justify-between sm:px-6">
         <Logo />
         <NavLinks pill="nav-pill" className="max-sm:hidden" />
-        <Link to="/crawler" title={connected ? 'Connected to the crawler' : 'Not connected'}
+        <Link to="/crawler" title={server === 'waking' ? 'The free server is starting' : connected ? 'Connected to the crawler' : 'Not connected'}
           className="flex items-center gap-2 justify-self-end text-sm text-ink-soft hover:text-ink max-sm:text-xs">
           <span className="relative flex h-2 w-2">
-            {(busy || connected) && <span className={`absolute inline-flex h-full w-full rounded-full bg-saffron opacity-75 ${busy ? 'animate-ping' : ''}`} />}
-            <span className={`relative inline-flex h-2 w-2 rounded-full ${connected ? 'bg-saffron' : 'bg-line-strong'}`} />
+            {(busy || connected || server === 'waking') && <span className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${server === 'waking' ? 'animate-ping bg-haldi' : 'bg-saffron'} ${busy ? 'animate-ping' : ''}`} />}
+            <span className={`relative inline-flex h-2 w-2 rounded-full ${server === 'waking' ? 'bg-haldi' : connected ? 'bg-saffron' : 'bg-line-strong'}`} />
           </span>
-          {busy ? 'Crawler working' : connected ? 'Crawler live' : 'Crawler offline'}
+          {server === 'waking' ? 'Waking server…' : busy ? 'Crawler working' : connected ? 'Crawler live' : server === 'live' ? 'Connecting…' : 'Crawler offline'}
         </Link>
       </nav>
     </header>
@@ -125,6 +128,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <Nav />
+      <WakeBanner />
       {/* sunrise curtain on every page change (not on the first load) */}
       <AnimatePresence>{!first.current && <Curtain key={location.pathname} />}</AnimatePresence>
       <div className="flex-1">

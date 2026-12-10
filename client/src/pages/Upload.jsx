@@ -3,7 +3,7 @@ import { FileUp, FileText } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Page } from '../App.jsx';
-import { api, STATIC, formatBytes } from '../api.js';
+import { api, useServer, formatBytes } from '../api.js';
 import { Button, EASE } from '../components/ui.jsx';
 import { Chakra } from '../components/Sun.jsx';
 import Ornament from '../components/Ornament.jsx';
@@ -11,6 +11,7 @@ import Ornament from '../components/Ornament.jsx';
 const field = 'w-full rounded-xl bg-surface px-4 py-3 text-[15px] ring-1 ring-line outline-none transition-shadow placeholder:text-faint focus:ring-saffron focus:shadow-[0_0_0_4px_rgba(234,106,18,.1)]';
 
 export default function Upload() {
+  const live = useServer() === 'live';
   const navigate = useNavigate();
   const input = useRef(null);
   const [file, setFile] = useState(null);
@@ -57,7 +58,7 @@ export default function Upload() {
           <p className="mt-3 text-sm text-muted">UTF-8 text, up to 20 MB.</p>
         </motion.div>
 
-        {STATIC ? (
+        {!live ? (
           <div className="jaali grid place-items-center self-start rounded-3xl px-8 py-20 text-center ring-1 ring-line">
             <div className="max-w-sm rounded-2xl bg-surface p-7 ring-1 ring-line">
               <div className="flex justify-center text-line-strong"><Chakra size={44} /></div>

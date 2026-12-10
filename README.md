@@ -61,13 +61,24 @@ npm run dev        # API on :4000, worker, and the website on :5173
 
 Open http://localhost:5173. The worker starts crawling straight away and the pages update live.
 
-## Static demo (frontend only)
+## Deployment
 
-The online demo has no server. It shows a snapshot of the library, and the crawler is marked offline.
+| Part | Where | Notes |
+|---|---|---|
+| Website | Cloudflare Pages | static build with a snapshot of the library in `client/public/data` |
+| API + crawler worker | Render web service (free) | one process, `RUN_WORKER=1`, set up by `render.yaml` |
+| Redis queues | Render Key Value (free) | `noeviction`, as BullMQ needs |
+
+The free Render server sleeps after 15 minutes without visitors and its disk is wiped.
+On each start it refills the library from the snapshot, then the crawler adds new finds.
+While it wakes up (about a minute) the website shows the snapshot and a "Waking the server" note,
+then switches to live data by itself.
+
+Build the website for Cloudflare:
 
 ```bash
-npm run snapshot       # with the API running: writes client/public/data/*.json
-npm run build:static   # builds client/dist using the snapshot
+npm run snapshot                                   # with the API running: save the library as JSON
+VITE_API_URL=https://<your-render-service>.onrender.com npm run build:static
 ```
 
-`client/dist` can be hosted on any static host. Send every path to `index.html` so links like `/library` work.
+Upload `client/dist` to Cloudflare Pages. Without `VITE_API_URL` the site stays on the snapshot, with the crawler shown as offline.

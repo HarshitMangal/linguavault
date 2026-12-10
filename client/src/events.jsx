@@ -1,6 +1,6 @@
 // Live job events from the server (Server-Sent Events), shared through React context.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { STATIC } from './api.js';
+import { API_BASE, useServer } from './api.js';
 
 const EventsContext = createContext({ feed: [], connected: false, subscribe: () => () => {} });
 
@@ -9,9 +9,11 @@ export function EventsProvider({ children }) {
   const [connected, setConnected] = useState(false);
   const listeners = useRef(new Set());
 
+  const serverState = useServer();
+
   useEffect(() => {
-    if (STATIC) return undefined;   // no server in the static build, so the crawler stays offline
-    const source = new EventSource('/api/events');
+    if (serverState !== 'live') return undefined;   // nothing to listen to until the server is awake
+    const source = new EventSource(`${API_BASE}/api/events`);
     source.onopen = () => setConnected(true);
     source.onerror = () => setConnected(false);
     source.onmessage = (msg) => {
@@ -22,7 +24,7 @@ export function EventsProvider({ children }) {
       }
     };
     return () => source.close();
-  }, []);
+  }, [serverState]);
 
   const subscribe = (fn) => {
     listeners.current.add(fn);
