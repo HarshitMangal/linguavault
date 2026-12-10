@@ -30,8 +30,24 @@ const LINKS = [['/', 'Home'], ['/library', 'Library'], ['/crawler', 'Crawler'], 
 // which nav item is lit: a dataset page belongs to the library
 const isActive = (to, path) => (to === '/' ? path === '/' : path.startsWith(to) || (to === '/library' && path.startsWith('/dataset')));
 
-function Nav() {
+/** The page links in a pill; the active one gets a sliding indigo background. */
+function NavLinks({ pill, className = '' }) {
   const { pathname } = useLocation();
+  return (
+    <div className={`flex items-center rounded-full bg-surface/90 p-1 ring-1 ring-line backdrop-blur ${className}`}>
+      {LINKS.map(([to, label]) => (
+        <Link key={to} to={to}
+          className={`relative whitespace-nowrap rounded-full px-4 py-1.5 text-[15px] transition-colors max-sm:px-3.5 max-sm:py-2 ${isActive(to, pathname) ? 'text-white' : 'text-ink-soft hover:text-ink'}`}>
+          {isActive(to, pathname) && <motion.span layoutId={pill} className="absolute inset-0 rounded-full bg-indigo"
+            transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+          <span className="relative">{label}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function Nav() {
   const { feed, connected } = useEvents();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
@@ -44,21 +60,13 @@ function Nav() {
   const busy = feed[0] && now - feed[0].at < 4000;
 
   return (
+    <>
     <header className={`fixed inset-x-0 top-0 z-40 transition-[background,box-shadow] duration-300 ${scrolled ? 'bg-canvas/80 shadow-[0_1px_0_var(--color-line)] backdrop-blur-lg' : ''}`}>
-      <nav className="mx-auto grid h-[68px] max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-6">
+      <nav className="mx-auto grid h-[68px] max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-4 max-sm:flex max-sm:justify-between sm:px-6">
         <Logo />
-        <div className="flex items-center rounded-full bg-surface/80 p-1 ring-1 ring-line backdrop-blur">
-          {LINKS.map(([to, label]) => (
-            <Link key={to} to={to}
-              className={`relative rounded-full px-4 py-1.5 text-[15px] transition-colors max-sm:px-3 ${isActive(to, pathname) ? 'text-white' : 'text-ink-soft hover:text-ink'}`}>
-              {isActive(to, pathname) && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-indigo"
-                transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-              <span className="relative">{label}</span>
-            </Link>
-          ))}
-        </div>
+        <NavLinks pill="nav-pill" className="max-sm:hidden" />
         <Link to="/crawler" title={connected ? 'Connected to the crawler' : 'Not connected'}
-          className="hidden items-center gap-2 justify-self-end text-sm text-ink-soft hover:text-ink sm:flex">
+          className="flex items-center gap-2 justify-self-end text-sm text-ink-soft hover:text-ink max-sm:text-xs">
           <span className="relative flex h-2 w-2">
             {(busy || connected) && <span className={`absolute inline-flex h-full w-full rounded-full bg-saffron opacity-75 ${busy ? 'animate-ping' : ''}`} />}
             <span className={`relative inline-flex h-2 w-2 rounded-full ${connected ? 'bg-saffron' : 'bg-line-strong'}`} />
@@ -67,6 +75,9 @@ function Nav() {
         </Link>
       </nav>
     </header>
+    <NavLinks pill="nav-pill-mobile"
+      className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 shadow-[0_10px_30px_-10px_rgba(37,38,94,.35)] sm:hidden" />
+    </>
   );
 }
 
@@ -85,7 +96,7 @@ export function Page({ children, className = '' }) {
 
 function Footer() {
   return (
-    <footer className="relative mt-10 overflow-hidden border-t border-line">
+    <footer className="relative mt-10 overflow-hidden border-t border-line max-sm:pb-20">
       <div className="jaali absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,transparent,#000)]" />
       <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="flex flex-col items-center text-center">
