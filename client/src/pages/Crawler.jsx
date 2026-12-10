@@ -61,24 +61,54 @@ function NextRuns({ sources = [], activeSource }) {
 const PIPELINE = ['Scheduler', 'Redis queue', 'Worker', 'SQLite', 'API + SSE', 'Browser'];
 
 /** The job's path through the system; a dot travels along it for every live event. */
+const STEP_NOTES = {
+  Scheduler: 'starts a crawl every few hours', 'Redis queue': 'holds the waiting jobs', Worker: 'crawls and measures',
+  SQLite: 'stores the library', 'API + SSE': 'serves data and live events', Browser: 'this page',
+};
+
+/** The job pipeline, with dots travelling along it as jobs move. Horizontal on wide screens, vertical on phones. */
 function Pipeline() {
   const { feed } = useEvents();
+  const dots = feed.slice(0, 3);
+  const colour = (e) => (e.queue === 'analyze' ? 'var(--color-peacock)' : 'var(--color-saffron)');
   return (
     <div className="relative mt-6 rounded-2xl bg-surface px-6 py-7 ring-1 ring-line">
-      <div className="relative flex items-center justify-between">
+      {/* wide screens: left to right */}
+      <div className="relative hidden items-center justify-between sm:flex">
         <div className="absolute inset-x-4 top-1/2 h-px -translate-y-1/2 bg-[repeating-linear-gradient(90deg,var(--color-line-strong)_0_6px,transparent_6px_12px)]" />
         <AnimatePresence>
-          {feed.slice(0, 3).map((e) => (
-            <motion.span key={e.key} className="absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full"
-              style={{ background: e.queue === 'analyze' ? 'var(--color-peacock)' : 'var(--color-saffron)' }}
+          {dots.map((e) => (
+            <motion.span key={e.key} className="absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full" style={{ background: colour(e) }}
               initial={{ left: '2%', opacity: 0 }} animate={{ left: '97%', opacity: [0, 1, 1, 0] }} exit={{ opacity: 0 }}
               transition={{ duration: 2, ease: 'easeInOut' }} />
           ))}
         </AnimatePresence>
         {PIPELINE.map((name) => (
-          <span key={name} className="relative z-10 rounded-full bg-canvas px-3 py-1.5 text-sm text-ink-soft ring-1 ring-line max-sm:px-2 max-sm:text-xs">{name}</span>
+          <span key={name} className="relative z-10 whitespace-nowrap rounded-full bg-canvas px-3 py-1.5 text-sm text-ink-soft ring-1 ring-line">{name}</span>
         ))}
       </div>
+
+      {/* phones: top to bottom */}
+      <div className="relative sm:hidden">
+        <div className="absolute bottom-4 left-[7px] top-4 w-px bg-[repeating-linear-gradient(180deg,var(--color-line-strong)_0_6px,transparent_6px_12px)]" />
+        <AnimatePresence>
+          {dots.map((e) => (
+            <motion.span key={e.key} className="absolute left-[3px] h-2.5 w-2.5 rounded-full" style={{ background: colour(e) }}
+              initial={{ top: '2%', opacity: 0 }} animate={{ top: '95%', opacity: [0, 1, 1, 0] }} exit={{ opacity: 0 }}
+              transition={{ duration: 2.4, ease: 'easeInOut' }} />
+          ))}
+        </AnimatePresence>
+        <ol className="space-y-3">
+          {PIPELINE.map((name) => (
+            <li key={name} className="relative flex items-center gap-3">
+              <span className="relative z-10 h-[15px] w-[15px] shrink-0 rounded-full bg-canvas ring-1 ring-line-strong" />
+              <span className="rounded-full bg-canvas px-3 py-1 text-sm text-ink ring-1 ring-line">{name}</span>
+              <span className="text-sm text-muted">{STEP_NOTES[name]}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
       <div className="mt-5 flex justify-center gap-5 text-xs text-muted">
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-saffron" />crawl job</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-peacock" />analysis job</span>
